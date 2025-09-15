@@ -1,0 +1,296 @@
+openapi: 3.0.0
+info:
+  title: ClinicIQ Contact API
+  version: 1.0.0
+  description: Contact form submission API for ClinicIQ website
+  contact:
+    name: ClinicIQ Technical Team
+    email: tech@cliniciq.com.au
+
+servers:
+  - url: https://api.cliniciq.com.au/v1
+    description: Production API
+  - url: https://staging-api.cliniciq.com.au/v1
+    description: Staging API
+
+paths:
+  /contact:
+    post:
+      summary: Submit contact form
+      description: Submit a professional inquiry or contact form from the ClinicIQ website
+      operationId: submitContact
+      tags:
+        - Contact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactRequest'
+            examples:
+              service-inquiry:
+                summary: Service inquiry example
+                value:
+                  firstName: "Dr. Sarah"
+                  lastName: "Johnson"
+                  email: "sarah.johnson@healthsystem.com"
+                  organization: "Metropolitan Health Network"
+                  phone: "+61 2 9876 5432"
+                  message: "I'm interested in learning more about your systematic review services for our upcoming accreditation."
+                  serviceInterest: "systematic-review"
+                  preferredContact: "email"
+              general-inquiry:
+                summary: General inquiry example
+                value:
+                  firstName: "Michael"
+                  lastName: "Chen"
+                  email: "m.chen@clinic.com.au"
+                  organization: "City Medical Centre"
+                  message: "Can you provide more information about your compliance tracking platform?"
+      responses:
+        '201':
+          description: Contact form submitted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactResponse'
+        '400':
+          description: Invalid input data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /contact/validate:
+    post:
+      summary: Validate contact form data
+      description: Validate contact form data without submitting
+      operationId: validateContact
+      tags:
+        - Contact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactRequest'
+      responses:
+        '200':
+          description: Validation result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationResponse'
+
+components:
+  schemas:
+    ContactRequest:
+      type: object
+      required:
+        - firstName
+        - lastName
+        - email
+        - message
+      properties:
+        firstName:
+          type: string
+          minLength: 2
+          maxLength: 50
+          pattern: '^[a-zA-Z\s\-\.]+$'
+          description: Professional first name
+          example: "Dr. Sarah"
+        lastName:
+          type: string
+          minLength: 2
+          maxLength: 50
+          pattern: '^[a-zA-Z\s\-\.]+$'
+          description: Professional last name
+          example: "Johnson"
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          description: Professional email address
+          example: "sarah.johnson@healthsystem.com"
+        organization:
+          type: string
+          minLength: 2
+          maxLength: 100
+          description: Healthcare organization or institution
+          example: "Metropolitan Health Network"
+        phone:
+          type: string
+          pattern: '^\+?[1-9]\d{1,14}$'
+          description: Professional contact phone number (E.164 format)
+          example: "+61 2 9876 5432"
+        message:
+          type: string
+          minLength: 10
+          maxLength: 2000
+          description: Professional inquiry or message
+          example: "I'm interested in learning more about your systematic review services for our upcoming accreditation."
+        serviceInterest:
+          type: string
+          enum:
+            - systematic-review
+            - compliance-tracking
+            - digital-platform
+            - consultation
+            - training
+          description: Primary service of interest
+          example: "systematic-review"
+        preferredContact:
+          type: string
+          enum:
+            - email
+            - phone
+          default: email
+          description: Preferred method of contact
+          example: "email"
+        urgency:
+          type: string
+          enum:
+            - low
+            - medium
+            - high
+            - urgent
+          default: medium
+          description: Inquiry urgency level
+        source:
+          type: string
+          enum:
+            - website
+            - referral
+            - conference
+            - search
+            - social
+          description: How the contact learned about ClinicIQ
+        consent:
+          type: boolean
+          default: true
+          description: Consent to be contacted for professional purposes
+
+    ContactResponse:
+      type: object
+      required:
+        - id
+        - status
+        - message
+        - submittedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique contact submission identifier
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        status:
+          type: string
+          enum:
+            - received
+            - processing
+            - responded
+          description: Current status of the contact
+          example: "received"
+        message:
+          type: string
+          description: Confirmation message
+          example: "Thank you for your inquiry. We'll respond within 24 hours."
+        submittedAt:
+          type: string
+          format: date-time
+          description: Submission timestamp
+          example: "2025-09-16T10:30:00Z"
+        referenceNumber:
+          type: string
+          description: Human-readable reference number
+          example: "CQ-2025-0916-001"
+        estimatedResponse:
+          type: string
+          description: Estimated response timeframe
+          example: "Within 24 hours"
+
+    ValidationResponse:
+      type: object
+      required:
+        - valid
+      properties:
+        valid:
+          type: boolean
+          description: Whether the data is valid
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          description: List of validation errors
+
+    ValidationError:
+      type: object
+      required:
+        - field
+        - message
+      properties:
+        field:
+          type: string
+          description: Field name with validation error
+          example: "email"
+        message:
+          type: string
+          description: Human-readable error message
+          example: "Please enter a valid professional email address"
+        code:
+          type: string
+          description: Machine-readable error code
+          example: "INVALID_EMAIL_FORMAT"
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          description: Error type
+          example: "VALIDATION_ERROR"
+        message:
+          type: string
+          description: Human-readable error message
+          example: "The provided data is invalid"
+        details:
+          type: array
+          items:
+            type: string
+          description: Additional error details
+        timestamp:
+          type: string
+          format: date-time
+          description: Error timestamp
+        requestId:
+          type: string
+          description: Unique request identifier for debugging
+
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: API key for accessing ClinicIQ contact API
+
+security:
+  - ApiKeyAuth: []
+
+tags:
+  - name: Contact
+    description: Professional contact and inquiry management
